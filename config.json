@@ -1,9 +1,0 @@
-{
-  "languages": {
-    "he": {
-      "model": "ivrit-ai/whisper-large-v3-turbo-ct2",
-      "general_availability": true,
-      "enabled": true
-    }
-  }
-}

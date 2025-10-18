@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="{{ url_for('static', path='favicon.png') }}" />
     <title>תמלול</title>
     <script src="https://cdn.jsdelivr.net/npm/html-docx-js/dist/html-docx.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -900,23 +899,6 @@
       .site-footer a:hover {
         text-decoration: underline;
       }
-
-      /* Localization layout adjustments */
-      html[dir] .modal-content {
-        text-align: start;
-      }
-      html[dir] .modal .form-group {
-        text-align: start;
-      }
-      html[dir] .modal .radio-content,
-      html[dir] .modal .radio-option .radio-text,
-      html[dir] .modal .form-help {
-        text-align: start;
-        direction: inherit;
-      }
-      html[dir] .modal .radio-option {
-        direction: inherit;
-      }
     </style>
   </head>
   <body>
@@ -988,16 +970,16 @@
         </div>
 
         <div class="actions-left">
-          <button id="copy-btn" disabled data-i18n-title="copyText">
+          <button id="copy-btn" disabled title="העתק טקסט">
             <i data-lucide="copy"></i>
           </button>
 
           <div class="download-menu">
-            <button id="download-menu-btn" disabled data-i18n-title="downloads">
+            <button id="download-menu-btn" disabled title="הורדות">
               <i data-lucide="download"></i>
             </button>
             <div class="download-dropdown">
-              <div class="download-dropdown-header" data-i18n="downloadAs">
+              <div class="download-dropdown-header">
                 הורד כ...
               </div>
               <button type="button" data-action="vtt" disabled id="menu-vtt">
@@ -1007,7 +989,7 @@
                 SRT
               </button>
               <button type="button" data-action="docx" disabled id="menu-docx">
-                <span data-i18n="wordDocx">Word DOCX</span>
+                <span>Word DOCX</span>
               </button>
               <button type="button" data-action="json" disabled id="menu-json">
                 JSON
@@ -1044,6 +1026,9 @@
     </div>
 
     <script>
+      // Backend API URL configuration
+      const BACKEND_URL = "{{ backend_url }}";
+      
       // Theme management
       function toggleTheme() {
         const html = document.documentElement
@@ -1454,7 +1439,7 @@
         currentJobId = null
 
         const xhr = new XMLHttpRequest()
-        xhr.open("POST", "/upload", true)
+        xhr.open("POST", `${BACKEND_URL}/api/upload`, true)
 
         xhr.upload.onprogress = function (event) {
           if (event.lengthComputable) {
@@ -1529,7 +1514,7 @@
 
           let jobId = null
           try {
-            const resp = await fetch("/upload", {
+            const resp = await fetch(`${BACKEND_URL}/api/upload`, {
               method: "POST",
               body: formData,
             })
@@ -1595,7 +1580,7 @@
         const pollInterval = 2000
         return new Promise((resolve) => {
           const poll = () => {
-            fetch(`/job_status/${jobId}`)
+            fetch(`${BACKEND_URL}/api/job_status/${jobId}`)
               .then((response) => response.json())
               .then((data) => {
                 if (data.error) {
@@ -1631,7 +1616,6 @@
       }
 
       function buildDocxHTMLFromSegmentsParam(segments) {
-        const docLang = getTranscriptionLanguage()
         const diarizationEnabled =
           displaySettings.diarizationDisplay !== "disabled"
         const speakerColors = {
@@ -1653,7 +1637,6 @@
           )
 
         const lines = []
-        const isRTL = ["he", "yi"].includes(docLang)
         lines.push(
           '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">'
         )
@@ -1661,11 +1644,7 @@
           '<head><meta charset="utf-8"><title>Transcript</title></head>'
         )
         lines.push(
-          "<body style=\"font-family:'Arial', 'Helvetica', sans-serif; font-size:12pt; direction:" +
-            (isRTL ? "rtl" : "ltr") +
-            "; text-align:" +
-            (isRTL ? "right" : "left") +
-            '">'
+          '<body style="font-family:\'Arial\', \'Helvetica\', sans-serif; font-size:12pt; direction:rtl; text-align:right">'
         )
 
         if (displaySettings.timestampFormat === "segments") {
@@ -1681,9 +1660,7 @@
                 const colorIndex = ((speakerNumber - 1) % 10) + 1
                 const color = speakerColors[colorIndex] || "#000000"
                 const label =
-                  (typeof translateSpeakerLabelText === "function"
-                    ? translateSpeakerLabelText(docLang, speakerNumber)
-                    : "Speaker " + speakerNumber) + ": "
+                  translateSpeakerLabelText(speakerNumber) + ": "
                 lines.push(
                   "<p>[" +
                     start +
@@ -1699,10 +1676,7 @@
                     "</p>"
                 )
               } else {
-                const unknownText =
-                  typeof translateSpeakerUnknownText === "function"
-                    ? translateSpeakerUnknownText(docLang)
-                    : "Unknown speaker"
+                const unknownText = translateSpeakerUnknownText()
                 lines.push(
                   "<p>[" +
                     start +
@@ -1752,10 +1726,7 @@
                     parseInt(rawSpeaker.replace("SPEAKER_", "")) || 0
                   const colorIndex = ((speakerNumber - 1) % 10) + 1
                   const color = speakerColors[colorIndex] || "#000000"
-                  const label =
-                    (typeof translateSpeakerLabelText === "function"
-                      ? translateSpeakerLabelText(docLang, speakerNumber)
-                      : "Speaker " + speakerNumber) + ": "
+                  const label = translateSpeakerLabelText(speakerNumber) + ": "
                   currentLabelHTML =
                     '<span style="color:' +
                     color +
@@ -1763,10 +1734,7 @@
                     label +
                     "</span>"
                 } else {
-                  const unknownText =
-                    typeof translateSpeakerUnknownText === "function"
-                      ? translateSpeakerUnknownText(docLang)
-                      : "Unknown speaker"
+                  const unknownText = translateSpeakerUnknownText()
                   currentLabelHTML =
                     '<span style="font-weight:700">' + unknownText + ": </span>"
                 }
@@ -1790,7 +1758,7 @@
         const pollInterval = 2000 // Poll every 2 seconds
 
         function poll() {
-          fetch(`/job_status/${jobId}`)
+          fetch(`${BACKEND_URL}/api/job_status/${jobId}`)
             .then((response) => response.json())
             .then((data) => {
               if (data.error) {
@@ -1919,51 +1887,34 @@
         }
       }
 
-      function getTranscriptionLanguage() {
-        return "he"
+      // Hebrew speaker labels (hardcoded)
+      function translateSpeakerLabelText(num) {
+        return `דובר ${num}`
       }
 
-      const SPEAKER_I18N = {
-        he: { speaker: "דובר {num}", unknown: "דובר לא מזוהה" },
-      }
-
-      function translateSpeakerLabelText(lang, num) {
-        const entry = SPEAKER_I18N[lang] || SPEAKER_I18N["en"]
-        const template = entry.speaker || "Speaker {num}"
-        return String(template).replace("{num}", String(num))
-      }
-
-      function translateSpeakerUnknownText(lang) {
-        const entry = SPEAKER_I18N[lang] || SPEAKER_I18N["en"]
-        return entry.unknown || "Unknown speaker"
+      function translateSpeakerUnknownText() {
+        return "דובר לא מזוהה"
       }
 
       function getSpeakerLabel(segment) {
-        const lang = getTranscriptionLanguage()
         if (segment.speakers && segment.speakers.length > 0) {
           const speakerNumber = parseInt(
             segment.speakers[0].replace("SPEAKER_", "")
           )
-          const speakerLabelText = translateSpeakerLabelText(
-            lang,
-            speakerNumber
-          )
+          const speakerLabelText = translateSpeakerLabelText(speakerNumber)
           return `<span class="speaker speaker-${speakerNumber}">${speakerLabelText}: </span>`
         }
-        return `<span class="speaker">${translateSpeakerUnknownText(
-          lang
-        )}: </span>`
+        return `<span class="speaker">${translateSpeakerUnknownText()}: </span>`
       }
 
       function getSpeakerLabelPlain(segment) {
-        const lang = getTranscriptionLanguage()
         if (segment.speakers && segment.speakers.length > 0) {
           const speakerNumber = parseInt(
             segment.speakers[0].replace("SPEAKER_", "")
           )
-          return `${translateSpeakerLabelText(lang, speakerNumber)}: `
+          return `${translateSpeakerLabelText(speakerNumber)}: `
         }
-        return `${translateSpeakerUnknownText(lang)}: `
+        return `${translateSpeakerUnknownText()}: `
       }
 
       function getPlainTextFromSegments() {
@@ -2344,31 +2295,18 @@
 
             const lines = []
             lines.push("<!DOCTYPE html>")
-            const docLang =
-              typeof getTranscriptionLanguage === "function"
-                ? getTranscriptionLanguage()
-                : "he"
-            const isRTL = ["he", "yi"].includes(docLang)
-            const docDir = isRTL ? "rtl" : "ltr"
-            const textAlign = isRTL ? "right" : "left"
-            lines.push('<html lang="' + docLang + '" dir="' + docDir + '">')
+            lines.push('<html lang="he" dir="rtl">')
             lines.push("<head>")
             lines.push('<meta charset="utf-8" />')
             lines.push("<style>")
             lines.push(
-              'body { font-family: Arial, "Noto Sans Hebrew", "Rubik", sans-serif; direction: ' +
-                docDir +
-                "; unicode-bidi: embed; }"
+              'body { font-family: Arial, "Noto Sans Hebrew", "Rubik", sans-serif; direction: rtl; unicode-bidi: embed; }'
             )
             lines.push(
-              "h1 { text-align: " +
-                textAlign +
-                "; font-size: 24pt; margin: 0 0 18pt; }"
+              "h1 { text-align: right; font-size: 24pt; margin: 0 0 18pt; }"
             )
             lines.push(
-              "p { text-align: " +
-                textAlign +
-                "; line-height: 1.6; margin: 0 0 10pt; }"
+              "p { text-align: right; line-height: 1.6; margin: 0 0 10pt; }"
             )
             lines.push("</style>")
             lines.push("</head>")
@@ -2396,10 +2334,7 @@
                       parseInt(rawSpeaker.replace("SPEAKER_", "")) || 0
                     const colorIndex = ((speakerNumber - 1) % 10) + 1
                     const color = speakerColors[colorIndex] || "#000000"
-                    const label =
-                      (typeof translateSpeakerLabelText === "function"
-                        ? translateSpeakerLabelText(docLang, speakerNumber)
-                        : "Speaker " + speakerNumber) + ": "
+                    const label = translateSpeakerLabelText(speakerNumber) + ": "
                     lines.push(
                       '<p><span style="color:' +
                         color +
@@ -2410,10 +2345,7 @@
                         "</p>"
                     )
                   } else {
-                    const unknownText =
-                      typeof translateSpeakerUnknownText === "function"
-                        ? translateSpeakerUnknownText(docLang)
-                        : "Unknown speaker"
+                    const unknownText = translateSpeakerUnknownText()
                     lines.push(
                       '<p><span style="font-weight:700">' +
                         unknownText +
@@ -2464,10 +2396,7 @@
                         parseInt(rawSpeaker.replace("SPEAKER_", "")) || 0
                       const colorIndex = ((speakerNumber - 1) % 10) + 1
                       const color = speakerColors[colorIndex] || "#000000"
-                      const label =
-                        (typeof translateSpeakerLabelText === "function"
-                          ? translateSpeakerLabelText(docLang, speakerNumber)
-                          : "Speaker " + speakerNumber) + ": "
+                      const label = translateSpeakerLabelText(speakerNumber) + ": "
                       currentLabelHTML =
                         '<span style="color:' +
                         color +
@@ -2475,10 +2404,7 @@
                         label +
                         "</span>"
                     } else {
-                      const unknownText =
-                        typeof translateSpeakerUnknownText === "function"
-                          ? translateSpeakerUnknownText(docLang)
-                          : "Unknown speaker"
+                      const unknownText = translateSpeakerUnknownText()
                       currentLabelHTML =
                         '<span style="font-weight:700">' +
                         unknownText +

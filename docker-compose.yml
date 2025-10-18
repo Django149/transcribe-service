@@ -1,0 +1,34 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        - HF_TOKEN=${HF_TOKEN:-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}
+    ports:
+      - "4501:4501"
+    environment:
+      - MODEL_NAME=ivrit-ai/whisper-large-v3-turbo-ct2
+      - MODEL_DEVICE=cuda
+      - ENABLE_DIARIZATION=1
+      - ENABLE_WORD_TIMESTAMPS=1
+      - CORS_ORIGINS=http://localhost:3000
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - BACKEND_URL=http://localhost:4501
+      - PORT=3000
+    depends_on:
+      - backend

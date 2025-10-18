@@ -19,8 +19,7 @@ import uvicorn
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from fastapi.middleware.cors import CORSMiddleware
 from werkzeug.utils import secure_filename
 
 
@@ -53,8 +52,16 @@ def _env_flag(name: str, default: str = "0") -> bool:
 ENABLE_DIARIZATION = _env_flag("ENABLE_DIARIZATION", "1")
 ENABLE_WORD_TIMESTAMPS = _env_flag("ENABLE_WORD_TIMESTAMPS", "1")
 
-app = FastAPI(title="Transcription Service", version="2.0.0")
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app = FastAPI(title="Transcription Service API", version="2.0.0")
+
+# CORS middleware for frontend communication
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:3000,http://localhost:4600").split(","),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -66,8 +73,6 @@ file_handler = RotatingFileHandler(
 )
 file_handler.setFormatter(logging.Formatter("[%(asctime)s] %(message)s"))
 logger.addHandler(file_handler)
-
-templates = Jinja2Templates(directory="templates")
 
 ph = None
 if "POSTHOG_API_KEY" in os.environ:
@@ -204,7 +209,7 @@ async def get_transcription_model():
     async with model_lock:
         if model_instance is None:
             def load_model() -> Any:
-                kwargs: Dict[str, Any] = {"engine": "faster-whisper", "model": MODEL_NAME}
+                kwargs: Dict[str, Any] = {"engine": "stable-whisper", "model": MODEL_NAME}
                 if MODEL_DEVICE:
                     kwargs["device"] = MODEL_DEVICE
                 return ivrit.load_model(**kwargs)
@@ -287,9 +292,6 @@ async def transcribe_job(job_id: str) -> None:
                 }
                 if ENABLE_DIARIZATION:
                     kwargs["diarize"] = True
-                    # kwargs["diarization_args"] = {
-                    #     "engine": "pyannote",
-                    # }
                 if ENABLE_WORD_TIMESTAMPS:
                     kwargs["word_timestamps"] = True
                 try:
@@ -334,14 +336,12 @@ async def transcribe_job(job_id: str) -> None:
             cleanup_finished_jobs()
 
 
-@app.get("/")
-async def index(request: Request):
-    if in_hiatus_mode:
-        return templates.TemplateResponse("server-down.html", {"request": request})
-    return templates.TemplateResponse("index.html", {"request": request})
+@app.get("/health")
+async def health():
+    return {"status": "ok", "hiatus": in_hiatus_mode}
 
 
-@app.post("/upload")
+@app.post("/api/upload")
 async def upload_file(request: Request, file: UploadFile = File(...)):
     cleanup_finished_jobs()
 
@@ -440,7 +440,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
     return JSONResponse({"job_id": job_id})
 
 
-@app.get("/job_status/{job_id}")
+@app.get("/api/job_status/{job_id}")
 async def job_status(job_id: str):
     job_data = job_results.get(job_id)
     if not job_data:
@@ -482,5 +482,5 @@ async def job_status(job_id: str):
 
 
 if __name__ == "__main__":
-    port = 4600 if in_dev else 4500
+    port = 4601 if in_dev else 4501
     uvicorn.run(app, host="0.0.0.0", port=port)
