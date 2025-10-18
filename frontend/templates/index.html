@@ -431,65 +431,93 @@
       .speaker {
         font-weight: bold;
       }
-      .speaker-1 {
-        color: #2196f3;
-      } /* Blue */
-      .speaker-2 {
-        color: #4caf50;
-      } /* Green */
-      .speaker-3 {
-        color: #ff9800;
-      } /* Orange */
-      .speaker-4 {
-        color: #e91e63;
-      } /* Pink */
-      .speaker-5 {
+      .speaker-0,
+      .form-group label.speaker-0 {
         color: #9c27b0;
       } /* Purple */
-      .speaker-6 {
+      .speaker-1,
+      .form-group label.speaker-1 {
+        color: #2196f3;
+      } /* Blue */
+      .speaker-2,
+      .form-group label.speaker-2 {
+        color: #4caf50;
+      } /* Green */
+      .speaker-3,
+      .form-group label.speaker-3 {
+        color: #ff9800;
+      } /* Orange */
+      .speaker-4,
+      .form-group label.speaker-4 {
+        color: #e91e63;
+      } /* Pink */
+      .speaker-5,
+      .form-group label.speaker-5 {
+        color: #9c27b0;
+      } /* Purple */
+      .speaker-6,
+      .form-group label.speaker-6 {
         color: #f44336;
       } /* Red */
-      .speaker-7 {
+      .speaker-7,
+      .form-group label.speaker-7 {
         color: #00bcd4;
       } /* Cyan */
-      .speaker-8 {
+      .speaker-8,
+      .form-group label.speaker-8 {
         color: #8bc34a;
       } /* Light Green */
-      .speaker-9 {
+      .speaker-9,
+      .form-group label.speaker-9 {
         color: #ffc107;
       } /* Amber */
-      .speaker-10 {
+      .speaker-10,
+      .form-group label.speaker-10 {
         color: #607d8b;
       } /* Blue Grey */
       /* Dark theme speaker colors */
-      [data-theme="dark"] .speaker-1 {
-        color: #64b5f6;
-      }
-      [data-theme="dark"] .speaker-2 {
-        color: #81c784;
-      }
-      [data-theme="dark"] .speaker-3 {
-        color: #ffb74d;
-      }
-      [data-theme="dark"] .speaker-4 {
-        color: #f06292;
-      }
-      [data-theme="dark"] .speaker-5 {
+      [data-theme="dark"] .speaker-0,
+      [data-theme="dark"] .form-group label.speaker-0 {
         color: #ba68c8;
       }
-      [data-theme="dark"] .speaker-6 {
+      [data-theme="dark"] .speaker-1,
+      [data-theme="dark"] .form-group label.speaker-1 {
+        color: #64b5f6;
+      }
+      [data-theme="dark"] .speaker-2,
+      [data-theme="dark"] .form-group label.speaker-2 {
+        color: #81c784;
+      }
+      [data-theme="dark"] .speaker-3,
+      [data-theme="dark"] .form-group label.speaker-3 {
+        color: #ffb74d;
+      }
+      [data-theme="dark"] .speaker-4,
+      [data-theme="dark"] .form-group label.speaker-4 {
+        color: #f06292;
+      }
+      [data-theme="dark"] .speaker-5,
+      [data-theme="dark"] .form-group label.speaker-5 {
+        color: #ba68c8;
+      }
+      [data-theme="dark"] .speaker-6,
+      [data-theme="dark"] .form-group label.speaker-6 {
         color: #ef5350;
       }
-      [data-theme="dark"] .speaker-7 {
+      [data-theme="dark"] .speaker-7,
+      [data-theme="dark"] .form-group label.speaker-7 {
         color: #4dd0e1;
       }
-      [data-theme="dark"] .speaker-8 {
+      [data-theme="dark"] .speaker-8,
+      [data-theme="dark"] .form-group label.speaker-8 {
         color: #aed581;
       }
-      [data-theme="dark"] .speaker-9 {
+      [data-theme="dark"] .speaker-9,
+      [data-theme="dark"] .form-group label.speaker-9 {
         color: #ffd54f;
       }
-      [data-theme="dark"] .speaker-10 {
+      [data-theme="dark"] .speaker-10,
+      [data-theme="dark"] .form-group label.speaker-10 {
         color: #90a4ae;
       }
       .action-buttons {
@@ -967,6 +995,9 @@
           <button id="diarization-toggle" title="דוברים" aria-label="דוברים">
             🗣️
           </button>
+          <button id="speaker-names-btn" disabled title="שנה שמות דוברים" aria-label="שנה שמות דוברים">
+            ✏️
+          </button>
         </div>
 
         <div class="actions-left">
@@ -1022,6 +1053,22 @@
       </div>
       <div id="transcription-container">
         <div id="transcription" contenteditable="false"></div>
+      </div>
+    </div>
+
+    <!-- Speaker Names Modal -->
+    <div id="speaker-names-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>שנה שמות דוברים</h2>
+          <button class="close" onclick="closeSpeakerNamesModal()">&times;</button>
+        </div>
+        <div id="speaker-names-list"></div>
+        <div class="modal-buttons">
+          <button class="btn btn-primary" onclick="saveSpeakerNames()">שמור</button>
+          <button class="btn btn-secondary" onclick="resetSpeakerNames()">אפס לברירת מחדל</button>
+          <button class="btn btn-secondary" onclick="closeSpeakerNamesModal()">ביטול</button>
+        </div>
       </div>
     </div>
 
@@ -1106,6 +1153,7 @@
       const textFormatToggleBtn = document.getElementById("text-format-toggle")
       const timestampsToggleBtn = document.getElementById("timestamps-toggle")
       const diarizationToggleBtn = document.getElementById("diarization-toggle")
+      const speakerNamesBtn = document.getElementById("speaker-names-btn")
       // New unified download menu elements
       const downloadMenuBtn = document.getElementById("download-menu-btn")
       const menuVttBtn = document.getElementById("menu-vtt")
@@ -1120,6 +1168,22 @@
       let transcriptionSegments = []
       let activeTranscription = false
       let currentJobId = null
+
+      // Speaker colors - single source of truth for DOCX exports
+      // (HTML display uses CSS classes instead)
+      const SPEAKER_COLORS = {
+        0: "#9C27B0",  // Purple
+        1: "#2196F3",  // Blue
+        2: "#4CAF50",  // Green
+        3: "#FF9800",  // Orange
+        4: "#E91E63",  // Pink
+        5: "#9C27B0",  // Purple
+        6: "#F44336",  // Red
+        7: "#00BCD4",  // Cyan
+        8: "#8BC34A",  // Light Green
+        9: "#FFC107",  // Amber
+        10: "#607D8B", // Blue Grey
+      }
 
       // Function to get current max file size based on private key usage
       function getMaxFileSize() {
@@ -1136,6 +1200,122 @@
         timestampFormat: "none",
         diarizationDisplay: "enabled",
       }
+
+      // Speaker names management
+      let speakerNames = {}
+      
+      function loadSpeakerNames() {
+        const saved = localStorage.getItem('speakerNames')
+        if (saved) {
+          try {
+            speakerNames = JSON.parse(saved)
+          } catch (e) {
+            speakerNames = {}
+          }
+        }
+      }
+      
+      function saveSpeakerNamesToStorage() {
+        localStorage.setItem('speakerNames', JSON.stringify(speakerNames))
+      }
+      
+      function getSpeakerName(speakerNumber) {
+        if (speakerNames[speakerNumber]) {
+          return speakerNames[speakerNumber]
+        }
+        return `דובר ${speakerNumber}`
+      }
+      
+      function openSpeakerNamesModal() {
+        const modal = document.getElementById('speaker-names-modal')
+        const list = document.getElementById('speaker-names-list')
+        
+        // Get unique speakers from current transcription
+        const speakers = new Set()
+        transcriptionSegments.forEach(seg => {
+          if (seg.speakers && seg.speakers.length > 0) {
+            const speakerNumber = parseInt(seg.speakers[0].replace('SPEAKER_', ''))
+            if (speakerNumber >= 0) speakers.add(speakerNumber)
+          }
+        })
+        
+        if (speakers.size === 0) {
+          showToast('לא נמצאו דוברים בתמלול', 'error')
+          return
+        }
+        
+        // Sort speakers numerically
+        const sortedSpeakers = Array.from(speakers).sort((a, b) => a - b)
+        
+        // Build form
+        list.innerHTML = sortedSpeakers.map(num => {
+          const currentName = speakerNames[num] || ''
+          const defaultName = `דובר ${num}`
+          const colorKey = num % 11  // Wrap around 0-10 for colors
+          return `
+            <div class="form-group">
+              <label for="speaker-${num}" class="speaker speaker-${colorKey}" style="text-align: right; direction: rtl;">
+                ${defaultName}
+              </label>
+              <input 
+                type="text" 
+                id="speaker-${num}" 
+                value="${currentName}" 
+                placeholder="${defaultName}"
+                style="text-align: right; direction: rtl;"
+                maxlength="50"
+              />
+            </div>
+          `
+        }).join('')
+        
+        modal.classList.add('show')
+      }
+      
+      function closeSpeakerNamesModal() {
+        const modal = document.getElementById('speaker-names-modal')
+        modal.classList.remove('show')
+      }
+      
+      function saveSpeakerNames() {
+        const inputs = document.querySelectorAll('#speaker-names-list input')
+        inputs.forEach(input => {
+          const speakerNum = input.id.replace('speaker-', '')
+          const value = input.value.trim()
+          if (value) {
+            speakerNames[speakerNum] = value
+          } else {
+            delete speakerNames[speakerNum]
+          }
+        })
+        
+        saveSpeakerNamesToStorage()
+        closeSpeakerNamesModal()
+        
+        // Refresh display if we have transcription
+        if (transcriptionSegments.length > 0) {
+          updateTranscriptionDisplay()
+        }
+        
+        showToast('שמות הדוברים נשמרו', 'success')
+      }
+      
+      function resetSpeakerNames() {
+        if (confirm('האם אתה בטוח שברצונך לאפס את כל שמות הדוברים?')) {
+          speakerNames = {}
+          saveSpeakerNamesToStorage()
+          closeSpeakerNamesModal()
+          
+          if (transcriptionSegments.length > 0) {
+            updateTranscriptionDisplay()
+          }
+          
+          showToast('שמות הדוברים אופסו', 'success')
+        }
+      }
+      
+      // Load speaker names on init
+      loadSpeakerNames()
 
       function showToast(message, type = "success") {
         const toastContainer = document.getElementById("toast-container")
@@ -1618,18 +1798,6 @@
       function buildDocxHTMLFromSegmentsParam(segments) {
         const diarizationEnabled =
           displaySettings.diarizationDisplay !== "disabled"
-        const speakerColors = {
-          1: "#2196F3",
-          2: "#4CAF50",
-          3: "#FF9800",
-          4: "#9C27B0",
-          5: "#009688",
-          6: "#E91E63",
-          7: "#3F51B5",
-          8: "#795548",
-          9: "#607D8B",
-          10: "#8BC34A",
-        }
         const esc = (text) =>
           String(text || "").replace(
             /[&<>]/g,
@@ -1657,8 +1825,8 @@
               if (seg.speakers && seg.speakers.length > 0) {
                 const speakerNumber =
                   parseInt(seg.speakers[0].replace("SPEAKER_", "")) || 0
-                const colorIndex = ((speakerNumber - 1) % 10) + 1
-                const color = speakerColors[colorIndex] || "#000000"
+                const colorKey = speakerNumber % 11  // Wrap around 0-10
+                const color = SPEAKER_COLORS[colorKey] || "#000000"
                 const label =
                   translateSpeakerLabelText(speakerNumber) + ": "
                 lines.push(
@@ -1724,8 +1892,8 @@
                 if (rawSpeaker) {
                   const speakerNumber =
                     parseInt(rawSpeaker.replace("SPEAKER_", "")) || 0
-                  const colorIndex = ((speakerNumber - 1) % 10) + 1
-                  const color = speakerColors[colorIndex] || "#000000"
+                  const colorKey = speakerNumber % 11  // Wrap around 0-10
+                  const color = SPEAKER_COLORS[colorKey] || "#000000"
                   const label = translateSpeakerLabelText(speakerNumber) + ": "
                   currentLabelHTML =
                     '<span style="color:' +
@@ -1887,9 +2055,9 @@
         }
       }
 
-      // Hebrew speaker labels (hardcoded)
+      // Hebrew speaker labels (with custom names support)
       function translateSpeakerLabelText(num) {
-        return `דובר ${num}`
+        return getSpeakerName(num)
       }
 
       function translateSpeakerUnknownText() {
@@ -1901,8 +2069,9 @@
           const speakerNumber = parseInt(
             segment.speakers[0].replace("SPEAKER_", "")
           )
+          const colorClass = speakerNumber % 11  // Wrap around 0-10
           const speakerLabelText = translateSpeakerLabelText(speakerNumber)
-          return `<span class="speaker speaker-${speakerNumber}">${speakerLabelText}: </span>`
+          return `<span class="speaker speaker-${colorClass}">${speakerLabelText}: </span>`
         }
         return `<span class="speaker">${translateSpeakerUnknownText()}: </span>`
       }
@@ -2088,6 +2257,7 @@
         menuSrtBtn.disabled = false
         menuDocxBtn.disabled = false
         menuJsonBtn.disabled = false
+        speakerNamesBtn.disabled = false
       }
 
       function updateTextFormatToggleUI() {
@@ -2182,6 +2352,12 @@
           )
           updateDiarizationToggleUI()
           if (transcriptionSegments.length > 0) updateTranscriptionDisplay()
+        })
+      }
+
+      if (speakerNamesBtn) {
+        speakerNamesBtn.addEventListener("click", () => {
+          openSpeakerNamesModal()
         })
       }
 
@@ -2280,19 +2456,6 @@
           }
 
           function buildDocxHTMLFromSegments() {
-            const speakerColors = {
-              1: "#2196F3",
-              2: "#4CAF50",
-              3: "#FF9800",
-              4: "#E91E63",
-              5: "#9C27B0",
-              6: "#F44336",
-              7: "#00BCD4",
-              8: "#8BC34A",
-              9: "#FFC107",
-              10: "#607D8B",
-            }
-
             const lines = []
             lines.push("<!DOCTYPE html>")
             lines.push('<html lang="he" dir="rtl">')
@@ -2332,8 +2495,8 @@
                   if (rawSpeaker) {
                     const speakerNumber =
                       parseInt(rawSpeaker.replace("SPEAKER_", "")) || 0
-                    const colorIndex = ((speakerNumber - 1) % 10) + 1
-                    const color = speakerColors[colorIndex] || "#000000"
+                    const colorKey = speakerNumber % 11  // Wrap around 0-10
+                    const color = SPEAKER_COLORS[colorKey] || "#000000"
                     const label = translateSpeakerLabelText(speakerNumber) + ": "
                     lines.push(
                       '<p><span style="color:' +
@@ -2394,8 +2557,8 @@
                     if (rawSpeaker) {
                       const speakerNumber =
                         parseInt(rawSpeaker.replace("SPEAKER_", "")) || 0
-                      const colorIndex = ((speakerNumber - 1) % 10) + 1
-                      const color = speakerColors[colorIndex] || "#000000"
+                      const colorKey = speakerNumber % 11  // Wrap around 0-10
+                      const color = SPEAKER_COLORS[colorKey] || "#000000"
                       const label = translateSpeakerLabelText(speakerNumber) + ": "
                       currentLabelHTML =
                         '<span style="color:' +
